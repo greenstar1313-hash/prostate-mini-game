@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MIMS Minigame – Mã số tham dự (Ung thư tuyến tiền liệt)</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#0b1220;color:#f4f6fb;
+         display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
+    .card{background:#121a2b;border:1px solid #23304d;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+          padding:28px;max-width:560px;width:92%;text-align:center}
+    h1{font-size:20px;margin:0 0 8px}
+    p{line-height:1.55;margin:8px 0}
+    .code{font-size:56px;font-weight:900;letter-spacing:2px;margin:8px 0 4px}
+    .muted{color:#a9b4cf;font-size:14px}
+    .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+    button{background:#00b894;border:none;color:white;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+    button:active{transform:translateY(1px)}
+    .count{font-weight:800}
+    .bar{height:8px;background:#1d2a44;border-radius:999px;overflow:hidden;margin:12px 0}
+    .bar>div{height:100%;background:#00b894;width:0}
+    a.fallback{color:#7bd9c9;text-decoration:underline}
+    .tiny{font-size:12px;color:#90a0bf;margin-top:10px}
+    code.kbd{background:#0a1326;border:1px solid #223153;border-radius:6px;padding:2px 6px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>📎 Minigame MIMS – Lấy <em>mã số tham dự</em> (Ung thư tuyến tiền liệt)</h1>
+    <p>Đây là <strong>mã số tham dự 3 chữ số</strong> của bạn. Vui lòng <strong>ghi lại / chụp màn hình</strong> và bình luận theo cú pháp: <code class="kbd">[Đáp án] – [mã số]</code>.</p>
+    <div id="code" class="code">...</div>
+    <div class="row">
+      <button id="copyBtn">Sao chép mã số</button>
+      <span id="copyMsg" class="muted"></span>
+    </div>
+    <div class="bar"><div id="progress"></div></div>
+    <p class="muted">Sẽ chuyển sang bài viết MIMS sau <span id="secs" class="count">3</span>s…</p>
+    <p class="tiny">Nếu không tự chuyển, bấm vào đây: <a id="fallback" class="fallback" href="#" rel="nofollow noopener">Mở trang MIMS</a></p>
+  </div>
+
+  <script>
+    const MIMS_URL = "https://www.mims.com/vietnam/disease/prostate-cancer/disease-summary?utm_source=facebook&utm_medium=organic&utm_campaign=vn_diseasepage_prosate-cancer_19aug25";
+    const SESSION_KEY = "mims_minigame_code_v1_prostate";
+    const PARAM_NAME = "code";
+
+    function randomCode() { return Math.floor(100 + Math.random() * 900); }
+
+    function getOrCreateCode() {
+      try {
+        const saved = sessionStorage.getItem(SESSION_KEY);
+        if (saved) return saved;
+      } catch(e){}
+      const c = String(randomCode());
+      try { sessionStorage.setItem(SESSION_KEY, c); } catch(e){}
+      return c;
+    }
+
+    const codeEl = document.getElementById("code");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyMsg = document.getElementById("copyMsg");
+    const secsEl = document.getElementById("secs");
+    const progressEl = document.getElementById("progress");
+    const fallback = document.getElementById("fallback");
+
+    const codeVal = getOrCreateCode();
+    codeEl.textContent = codeVal;
+
+    const targetUrl = MIMS_URL + (MIMS_URL.includes("?") ? "&" : "?") + PARAM_NAME + "=" + encodeURIComponent(codeVal);
+    fallback.href = targetUrl;
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(codeVal);
+        copyMsg.textContent = "Đã sao chép!";
+      } catch (e) {
+        copyMsg.textContent = "Không sao chép được, vui lòng chụp màn hình/ghi lại mã số.";
+      }
+      setTimeout(()=> copyMsg.textContent = "", 2500);
+    });
+
+    let elapsed = 0;
+    const total = 3000, tick = 50;
+    const timer = setInterval(() => {
+      elapsed += tick;
+      let remain = Math.max(0, total - elapsed);
+      secsEl.textContent = Math.ceil(remain / 1000);
+      progressEl.style.width = (elapsed / total * 100) + "%";
+      if (elapsed >= total) {
+        clearInterval(timer);
+        window.location.href = targetUrl;
+      }
+    }, tick);
+  </script>
+</body>
+</html>
